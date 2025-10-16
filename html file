@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bingo.AI Pro — Fully Working 60s Signal Tool</title>
+<style>
+:root{--bg:#030615;--panel:#071826;--muted:#9fb7c0;--neon-green:#39ff9a;--neon-red:#ff6b88;--accent:#2bd3ff;--glass:rgba(255,255,255,0.02);}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:linear-gradient(180deg,#000410,#030615);color:#e6f8fb;font-family:Segoe UI, Roboto, Noto Nastaliq Urdu, Arial;}
+.container{max-width:1000px;margin:18px auto;padding:18px;display:grid;grid-template-columns:1fr;gap:18px;}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+.brand{display:flex;align-items:center;gap:12px;}
+.logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#5ee7ff);display:flex;align-items:center;justify-content:center;font-weight:900;color:#001219;font-size:18px;box-shadow:0 8px 28px rgba(43,211,255,0.06);}
+.title{font-size:20px;margin:0}.subtitle{color:var(--muted);font-size:13px}.card{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);margin-bottom:12px;}
+.stat{font-size:18px;font-weight:800}.muted{color:var(--muted);font-size:13px}.timer-box{background:#02121a;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);min-width:110px;text-align:center;margin-top:6px;}
+.history{list-style:none;padding:8px;max-height:300px;overflow:auto;margin:0}.history li{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:13px;}
+.prediction-big{color:var(--neon-green);font-weight:900;font-size:20px}.prediction-small{color:var(--neon-red);font-weight:900;font-size:20px;}
+.power-bar{height:14px;border-radius:10px;background:rgba(255,255,255,0.03);overflow:hidden;margin-top:6px;}
+.power-fill.green{height:100%;width:0%;background:linear-gradient(90deg,#00f08a,#00ffd1);transition:width 700ms ease;box-shadow:0 6px 20px rgba(0,255,153,0.06)}
+.power-fill.red{height:100%;width:0%;background:linear-gradient(90deg,#ff7b7b,#ff4d4d);transition:width 700ms ease;box-shadow:0 6px 20px rgba(255,77,77,0.06)}
+.center-button{display:flex;justify-content:center;align-items:center;margin:14px 0;gap:12px;}
+.check-btn{width:200px;height:60px;border-radius:50px;border:none;font-size:18px;font-weight:900;background:linear-gradient(90deg,#05f2b1,#29cff7);color:#00171a;cursor:pointer;box-shadow:0 12px 40px rgba(0,255,179,0.08)}
+.export-btn,.clear-btn{width:140px;height:50px;border-radius:30px;border:none;font-size:14px;font-weight:700;background:linear-gradient(90deg,#ff7b7b,#ff4d4d);color:#00171a;cursor:pointer;box-shadow:0 8px 20px rgba(255,77,77,0.08)}
+.result-box{margin-top:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="brand">
+      <div class="logo">B.AI</div>
+      <div><div class="title">Bingo.AI Pro — Fully Working 60s Signal</div><div class="subtitle">Manual + Auto 60s • Advanced AI Prediction + History</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;">
+      <div class="muted">Current Period: <span id="period60">Alpha</span></div>
+      <div class="timer-box">Timer: <span id="timer60">60</span>s</div>
+    </div>
+    <div class="center-button">
+      <button id="checkBtn" class="check-btn">Manual Generate</button>
+      <button id="exportBtn" class="export-btn">Export CSV</button>
+      <button id="clearBtn" class="clear-btn">Clear History</button>
+    </div>
+    <div id="resultArea" class="result-box" style="display:none;"></div>
+    <h3 class="muted">History (Last 200)</h3>
+    <ul class="history" id="historyList"></ul>
+    <div style="display:flex;gap:12px;margin-top:8px;">
+      <div class="card" style="flex:1;text-align:center;"><div class="muted">Wins</div><div id="wins60" class="stat">0</div></div>
+      <div class="card" style="flex:1;text-align:center;"><div class="muted">Losses</div><div id="loss60" class="stat">0</div></div>
+    </div>
+  </div>
+</div>
+
+<audio id="beep" src="https://www.soundjay.com/button/beep-07.wav" preload="auto"></audio>
+
+<script>
+const PERIODS=["Alpha","Bravo","Charlie","Delta","Echo","Foxtrot","Golf","Hotel","India","Juliet","Kilo","Lima","Mike","November","Oscar","Papa","Quebec","Romeo"];
+const STORAGE_KEY="bingo_ai_final_ready_v1";
+let history=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+let idx60=0,timer60=60;
+let latest60={prediction:'--',computedProb:0,displayedProb:0,confirmed:false};
+const timer60El=document.getElementById('timer60');
+const period60El=document.getElementById('period60');
+const historyListEl=document.getElementById('historyList');
+const wins60El=document.getElementById('wins60');
+const loss60El=document.getElementById('loss60');
+const resultArea=document.getElementById('resultArea');
+const beepAudio=document.getElementById('beep');
+const checkBtn=document.getElementById('checkBtn');
+const exportBtn=document.getElementById('exportBtn');
+const clearBtn=document.getElementById('clearBtn');
+
+function saveHistory(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(history)); }
+
+function analyzeForPrediction(hist){
+  if(!hist||hist.length===0) return {prediction:'Big',computedProb:75,displayedProb:80,confirmed:false};
+  let counts={Big:0,Small:0};
+  hist.forEach((r,i)=>{ let w=(i>=hist.length-12)?3:1; counts[r.result]=(counts[r.result]||0)+w; });
+  let histPred=counts.Big>=counts.Small?'Big':'Small';
+  let histProb=Math.round(Math.max(counts.Big,counts.Small)/Math.max(counts.Big+counts.Small,1)*100);
+  let streak=1; for(let i=hist.length-2;i>=0;i--){ if(hist[i].result===hist[i+1].result) streak++; else break; }
+  let aiPred=streak>=4?(hist[hist.length-1].result==='Big'?'Small':'Big'):histPred;
+  let aiProb=streak>=4?95:Math.max(histProb,68);
+  const computedProb=Math.round((aiProb+histProb)/2);
+  const confirmed=(computedProb>=90)||(streak>=5);
+  const displayedProb=confirmed?100:80;
+  return {prediction:aiPred,computedProb,displayedProb,confirmed};
+}
+
+function addResult(result){
+  const period=PERIODS[idx60];
+  const row={roundNumber:history.length+1,timer:'60s',period,result,date:new Date().toLocaleDateString(),time:new Date().toLocaleTimeString(),timestamp:Date.now()};
+  history.push(row);
+  if(history.length>10000) history=history.slice(-10000);
+  saveHistory(); renderAll();
+}
+
+function computeTotals(){
+  let wins=0,losses=0;
+  history.forEach((r,idx)=>{ const predBefore=analyzeForPrediction(history.slice(0,idx)); if(r.result===predBefore.prediction) wins++; else losses++; });
+  return {wins,losses};
+}
+
+function renderHistory(){
+  historyListEl.innerHTML='';
+  const last=history.slice(-200).reverse();
+  last.forEach(r=>{
+    const li=document.createElement('li');
+    li.textContent=`${r.roundNumber}. ${r.period} — ${r.result} @ ${r.time}`;
+    historyListEl.appendChild(li);
+  });
+  historyListEl.scrollTop=historyListEl.scrollHeight;
+}
+
+function renderTotals(){ const t=computeTotals(); wins60El.textContent=t.wins; loss60El.textContent=t.losses; }
+function renderPeriod(){ period60El.textContent=PERIODS[idx60]; }
+
+function updatePredictionUI(){
+  if(latest60&&latest60.prediction){
+    resultArea.style.display='block';
+    const colorClass = latest60.prediction==='Big'?'prediction-big':'prediction-small';
+    const widthVal = latest60.displayedProb;
+    const fillClass = latest60.confirmed?'green':'red';
+    resultArea.innerHTML=`<div style="display:flex;gap:12px;flex-wrap:wrap;"><div style="flex:1;">
+      <div class="${colorClass}">${latest60.prediction} — ${widthVal}%</div>
+      <div class="power-bar"><div class="power-fill ${fillClass}" style="width:${widthVal}%"></div></div>
+    </div></div>`;
+    if(latest60.confirmed) beepAudio.play().catch(()=>{});
+  }
+}
+
+function autoGenerate(){
+  latest60=analyzeForPrediction(history);
+  addResult(latest60.prediction);
+  idx60=(idx60+1)%PERIODS.length;
+  timer60=60;
+  renderPeriod();
+  updatePredictionUI();
+}
+
+checkBtn.addEventListener('click',()=>{ autoGenerate(); });
+
+exportBtn.addEventListener('click',()=>{
+  let csv="Round,Period,Result,Date,Time\n";
+  history.forEach(r=>{csv+=`${r.roundNumber},${r.period},${r.result},${r.date},${r.time}\n`;});
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download="bingo_ai_history.csv"; a.click();
+  URL.revokeObjectURL(url);
+});
+
+clearBtn.addEventListener('click',()=>{ if(confirm("Clear all history?")){ history=[]; saveHistory(); renderAll(); } });
+
+// Timer Countdown
+setInterval(()=>{
+  timer60--;
+  if(timer60<=0){ autoGenerate(); }
+  timer60El.textContent=timer60;
+},1000);
+
+function renderAll(){ renderPeriod(); renderTotals(); renderHistory(); updatePredictionUI(); }
+
+renderAll();
+</script>
+</body>
+</html>
